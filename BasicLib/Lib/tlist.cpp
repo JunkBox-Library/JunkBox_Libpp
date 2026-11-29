@@ -407,18 +407,20 @@ tList*  add_tList_node_bydata(tList* pp, tList_data ldat)
 データ(ldat)からリスト用ノードを生成し(new),それを指定したリストの後ろに追加．@n
 
 リストポインタ ppが指すノードの後につくり出した ノードを挿入する．
-ldat は指定されたものがそのまま使用される．
+成功時は ldat の内容を複製せずにノードに格納し，その所有権をノードに移す．
 
 @param  pp    追加する場所の手前のノードへのポインタ．
 @param  ldat  追加するノードデータ．このデータがそのまま使用される．
            
 @return 追加したノードへのポインタ．
+@retval NULL ノードの確保に失敗した場合．リストは変更されず，ldat の解放は呼び出し側が行う．
 */
 tList*  add_tList_node_bydata(tList* pp, tList_data ldat) 
 {
     tList* pt;
 
     pt = new_tList_node();
+    if (pt==NULL) return NULL;
     pt->ldat = ldat;
 
     if (pp==NULL) {
@@ -465,7 +467,13 @@ tList*  add_tList_node_bystr(tList* pp, int id, int lv, const char* key, const c
     tList_data ldat;
 
     ldat = make_tList_data_bystr(id, lv, key, val, ptr, sz);
-    pt   = add_tList_node_bydata(pp, ldat);
+    if ((key!=NULL && ldat.key.buf==NULL) || (val!=NULL && ldat.val.buf==NULL) ||
+        (sz>0 && ldat.ptr==NULL)) {
+        clear_tList_data(&ldat);
+        return NULL;
+    }
+    pt = add_tList_node_bydata(pp, ldat);
+    if (pt==NULL) clear_tList_data(&ldat);
 
     return pt;
 }
@@ -495,7 +503,13 @@ tList*  add_tList_node_byBuffer(tList* pp, int id, int lv, Buffer key, Buffer va
     tList_data ldat;
 
     ldat = make_tList_data(id, lv, key, val, ptr, sz);
-    pt   = add_tList_node_bydata(pp, ldat);
+    if ((key.buf!=NULL && ldat.key.buf==NULL) || (val.buf!=NULL && ldat.val.buf==NULL) ||
+        (sz>0 && ldat.ptr==NULL)) {
+        clear_tList_data(&ldat);
+        return NULL;
+    }
+    pt = add_tList_node_bydata(pp, ldat);
+    if (pt==NULL) clear_tList_data(&ldat);
 
     return pt;
 }
@@ -1804,29 +1818,29 @@ tList*  awk_tList(char* str, char cc)
 */
 tList*  awk_tList(char* str, char cc)
 {
-    int  nn = 1;
-    char*  item;
-    tList* lp = NULL;
-
     if (str==NULL) return NULL;
 
-    lp = add_tList_node_bystr(NULL, 1, 0, NULL, NULL, NULL, 0);
-
-    // first item
-    item = awk(str, cc, nn);
-    if (item==NULL) return lp;
-    lp->ldat.key = make_Buffer_bystr(item);
-
-    //
-    item = awk(str, cc, ++nn);
-    while (item!=NULL) {
-        lp = add_tList_node_bystr(lp, nn, 0, item, NULL, NULL, 0);
+    tList* list = NULL;
+    tList* tail = NULL;
+    int index = 1;
+    char* item;
+    do {
+        item = awk(str, cc, index);
+        if (item==NULL && index>1) break;
+        int has_item = (item!=NULL);
+        tList* node = add_tList_node_bystr(tail, index, 0, item, NULL, NULL, 0);
         free(item);
-        item = awk(str, cc, ++nn);
-    }
+        if (list==NULL) list = node;
+        if (node==NULL) {
+            del_tList(&list);
+            return NULL;
+        }
+        tail = node;
+        if (!has_item) break;
+        index++;
+    } while (TRUE);
 
-    if (lp!=NULL) lp = find_tList_top(lp);
-    return lp;
+    return list;
 }
 
 
@@ -1843,29 +1857,29 @@ tList*  cawk_tList(char* str, char cc)
 */
 tList*  cawk_tList(char* str, char cc)
 {
-    int  nn = 1;
-    char*  item;
-    tList* lp = NULL;
-
     if (str==NULL) return NULL;
 
-    lp = add_tList_node_bystr(NULL, 1, 0, NULL, NULL, NULL, 0);
-
-    // first item
-    item = cawk(str, cc, nn);
-    if (item==NULL) return lp;
-    lp->ldat.key = make_Buffer_bystr(item);
-
-    //
-    item = cawk(str, cc, ++nn);
-    while (item!=NULL) {
-        lp = add_tList_node_bystr(lp, nn, 0, item, NULL, NULL, 0);
+    tList* list = NULL;
+    tList* tail = NULL;
+    int index = 1;
+    char* item;
+    do {
+        item = cawk(str, cc, index);
+        if (item==NULL && index>1) break;
+        int has_item = (item!=NULL);
+        tList* node = add_tList_node_bystr(tail, index, 0, item, NULL, NULL, 0);
         free(item);
-        item = cawk(str, cc, ++nn);
-    }
+        if (list==NULL) list = node;
+        if (node==NULL) {
+            del_tList(&list);
+            return NULL;
+        }
+        tail = node;
+        if (!has_item) break;
+        index++;
+    } while (TRUE);
 
-    if (lp!=NULL) lp = find_tList_top(lp);
-    return lp;
+    return list;
 }
 
 
@@ -2307,24 +2321,26 @@ tList*  read_Buffer_tList_fp(FILE* fp)
 */
 tList*  read_Buffer_tList_fp(FILE* fp) 
 {
-    int  cc;
     tList*  lp = NULL;
     tList*  lt = NULL;
     Buffer key, val;
 
     if (fp==NULL) return NULL;
 
-    cc = read_Buffer2_format_fp(&key, &val, fp);
-    while (!feof(fp) && cc) {
-        lt = add_tList_node_Buffer(lt, key, val);
-        if (lp==NULL) lp = lt;
-        free_Buffer(&key);    
-        free_Buffer(&val);    
-        cc = read_Buffer2_format_fp(&key, &val, fp);
+    while (read_Buffer2_format_fp(&key, &val, fp)) {
+        tList* node = add_tList_node_Buffer(lt, key, val);
+        free_Buffer(&key);
+        free_Buffer(&val);
+        if (node==NULL) {
+            del_tList(&lp);
+            return NULL;
+        }
+        if (lp==NULL) lp = node;
+        lt = node;
     }
-    
-    free_Buffer(&key);    
-    free_Buffer(&val);    
+
+    free_Buffer(&key);
+    free_Buffer(&val);
     return lp;
 }
 

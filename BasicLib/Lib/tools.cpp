@@ -12,6 +12,7 @@
 
 #include "tools.h"
 #include "jbxl_state.h"
+#include <limits.h>
 
 
 int   DebugMode     = OFF;
@@ -439,13 +440,13 @@ char*  get_localtime_ts(char c1, char c2, char c3, char c4)
 //
 char*  get_local_timestamp(time_t date, const char* format)
 {
-    char* buf = (char*)malloc(64);
-    memset(buf, 0, 64);
+    if (format==NULL) return NULL;
+    struct tm* tm = localtime(&date);
+    if (tm==NULL) return NULL;
 
-    //struct tm tm = *gmtime(&date);
-    struct tm tm = *localtime(&date);
-    strftime(buf, 63, format, &tm);
-
+    char* buf = (char*)calloc(64, 1);
+    if (buf==NULL) return NULL;
+    strftime(buf, 63, format, tm);
     return buf;
 }
 
@@ -453,13 +454,13 @@ char*  get_local_timestamp(time_t date, const char* format)
 // 要 free
 char*  get_gmt_timestamp(time_t date, const char* format)
 {
-    char* buf = (char*)malloc(64);
-    memset(buf, 0, 64);
+    if (format==NULL) return NULL;
+    struct tm* tm = gmtime(&date);
+    if (tm==NULL) return NULL;
 
-    struct tm tm = *gmtime(&date);
-    //struct tm tm = *localtime(&date);
-    strftime(buf, 63, format, &tm);
-
+    char* buf = (char*)calloc(64, 1);
+    if (buf==NULL) return NULL;
+    strftime(buf, 63, format, tm);
     return buf;
 }
 
@@ -952,7 +953,7 @@ char*  skip_chars(char* pp, const char* check)
     n = (int)strlen(check);
 
     while (*pp!='\0') {
-        while (*pp=='\\') pp += 2;
+        while (*pp=='\\') pp += pp[1]=='\0' ? 1 : 2;
         //
         if (*pp!='\0') {
             if      (!sqf && *pp=='\"') dqf = 1 - dqf;
@@ -987,7 +988,7 @@ char*  skip_char(char* pp, char cc)
     int  sqf = 0, dqf = 0;
 
     while (*pp!='\0') {
-        while (*pp=='\\') pp += 2;
+        while (*pp=='\\') pp += pp[1]=='\0' ? 1 : 2;
         //
         if (*pp!='\0') {
             if      (!sqf && *pp=='\"') dqf = 1 - dqf;
@@ -1029,7 +1030,7 @@ char*   skip_char_pair(char* pp, char pair, char end)
     }
 
     while (*pp!='\0') {
-        while (*pp=='\\') pp += 2;
+        while (*pp=='\\') pp += pp[1]=='\0' ? 1 : 2;
         //
         if (*pp!='\0') {
             if      (!sqf && *pp=='\"') dqf = 1 - dqf;
@@ -1065,12 +1066,12 @@ char*  skip_string_end(char* pp)
         pp++;
         //
         while (*pp!='\0') {
-            while (*pp=='\\') pp += 2;
+            while (*pp=='\\') pp += pp[1]=='\0' ? 1 : 2;
             //
             if (*pp!='\0') {
                 if (*pp==ch) return pp;
+                pp++;
             }
-            pp++;
         }
     } 
     return pp;
@@ -1102,11 +1103,11 @@ char*  pack_head_tail_char(char* mesg, char cc)
     while(*ps==cc || *ps==CHAR_TAB || *ps==CHAR_LF || *ps==CHAR_CR) ps++;
     pe = ps;
     while(*pe!='\0') pe++;
-    pe--;
-    while(*pe==cc || *pe==CHAR_TAB || *pe==CHAR_LF || *pe==CHAR_CR) pe--;
+    while (pe>ps && (pe[-1]==cc || pe[-1]==CHAR_TAB || pe[-1]==CHAR_LF || pe[-1]==CHAR_CR)) pe--;
 
-    sz = (int)(pe - ps) + 1;
+    sz = (int)(pe - ps);
     pp = (char*)malloc((size_t)(sz + 1));
+    if (pp==NULL) return NULL;
     memcpy(pp, ps, sz);
     pp[sz] = '\0';
 
@@ -2141,6 +2142,7 @@ char* make_file_path(const char* str)
 
     int len = (int)strlen(str);
     char* path = (char*)malloc(len+1);
+    if (path==NULL) return NULL;
     memcpy(path, str, len+1);
 
 #ifdef WIN32
@@ -2194,6 +2196,7 @@ char* get_file_path(const char* str)
 
     int len = (int)strlen(str);
     char* path = (char*)malloc(len + 1);
+    if (path==NULL) return NULL;
     memcpy(path, str, len + 1);
 
     char  cc1 = '\\';
@@ -2220,27 +2223,19 @@ char* get_file_extension(const char* str)
 フルパスからファイル名の拡張子へのポインタを取り出す．
 
 @param  str  ファイルのフルパス
-@return str中のファイル名の拡張子（.を含まない）へのポインタ
+@return str中のファイル名の拡張子（.を含まない）へのポインタ．拡張子がなければ NULL．
 */
 char* get_file_extension(const char* str)
 {
-    int   sz, len;
-    char* ext;
-
     if (str==NULL) return NULL;
 
-    char  pd  = '.';
-    char  cc1 = '\\';
-    char  cc2 = '/';
-
-    len = (int)strlen(str);
-    sz  = 0;
-    while (sz<len && str[len-1-sz]!=cc1 && str[len-1-sz]!=cc2 && str[len-1-sz]!=pd) sz++;
-
-    if (str[len-1-sz]!=pd) return NULL;
-    ext = (char*)str + len - sz; 
-
-    return ext;
+    const char* end = str + strlen(str);
+    for (const char* p=end; p!=str;) {
+        --p;
+        if (*p=='/' || *p=='\\') break;
+        if (*p=='.') return p+1==end ? NULL : (char*)(p+1);
+    }
+    return NULL;
 }
 
 
@@ -2286,6 +2281,7 @@ char* cut_file_extension(const char* str)
     char  cc = '.';
     int len = (int)strlen(str);
     char* path = (char*)malloc(len+1);
+    if (path==NULL) return NULL;
     memcpy(path, str, len+1);
 
     int sz = len - 1;
@@ -2311,7 +2307,7 @@ unsigned long int  file_size(const char* fn)
     if (fn==NULL) return -1;
 
     struct stat stbuf;                                               
-    stat(fn, &stbuf);
+    if (stat(fn, &stbuf)!=0) return -2;
 
 #ifdef WIN32
     return stbuf.st_size;
@@ -2402,12 +2398,11 @@ char*  temp_filename(const char* dir, int flen)
     char* fname;
     char* fnbin;
     char* fnb64;
-    size_t rs;
-    UNUSED(rs);
-
     if (dir==NULL) dir = &nostr;
-    dlen = (int)strlen(dir);
-    if (flen<=0)   flen = 15;
+    if (flen<=0) flen = 15;
+    size_t dir_len = strlen(dir);
+    if (dir_len>=(size_t)INT_MAX-flen) return NULL;
+    dlen = (int)dir_len;
 
     fname = (char*)malloc(dlen+flen+1);
     if (fname==NULL) return NULL;
@@ -2424,12 +2419,16 @@ char*  temp_filename(const char* dir, int flen)
     fp = fopen("/dev/urandom", "rb");
 
     do {
-        if (fp!=NULL) {
-            rs = fread(fnbin, flen, 1, fp);
+        if (fp!=NULL && fread(fnbin, (size_t)flen, 1, fp)==1) {
             fnb64 = (char*)encode_base64((unsigned char*)fnbin, flen);
             if (fnb64!=NULL) fnb64[flen] = '\0';
         }
         if (fnb64==NULL) fnb64 = randstr(flen);
+        if (fnb64==NULL) {
+            free(fname);
+            fname = NULL;
+            break;
+        }
 
         for (i=0; i<flen; i++) {
             if (fnb64[i]=='/') fnb64[i] = 'x';
@@ -2459,27 +2458,27 @@ unsigned char*  read_file(const char* fname, long unsigned int* size)
 */
 unsigned char*  read_file(const char* fname, long unsigned int* size)
 {
-    size_t rs;
-    UNUSED(rs);
-
     if (size==NULL) return NULL;
+    *size = 0;
+    unsigned long length = file_size(fname);
+    if (length==0 || length==(unsigned long)-1 || length==(unsigned long)-2) return NULL;
 
-    *size = file_size(fname);
-    if (*size<=0) return NULL;
+    FILE* fp = fopen(fname, "rb");
+    if (fp==NULL) return NULL;
 
-    unsigned char* buf = (unsigned char*)malloc(*size);
-    if (buf==NULL) return NULL;
-    memset(buf, 0, *size);
-
-    FILE* fp  = fopen(fname, "rb");
-    if (fp==NULL) {
+    unsigned char* buf = (unsigned char*)malloc(length);
+    if (buf==NULL) {
+        fclose(fp);
+        return NULL;
+    }
+    size_t count = fread(buf, 1, length, fp);
+    fclose(fp);
+    if (count!=length) {
         free(buf);
         return NULL;
     }
 
-    rs = fread(buf, *size, 1, fp);
-    fclose(fp);
-
+    *size = length;
     return buf;
 }
 
@@ -2514,17 +2513,23 @@ int  mkdirp(const char* path, mode_t mode)
 
     long unsigned int lpath  = (long unsigned int)strlen(path);
     char* file_name = (char*)malloc(lpath + 1);
+    if (file_name==NULL) return JBXL_MALLOC_ERROR;
     memcpy(file_name, path, lpath);
     file_name[lpath] = '\0';
     //
     long unsigned int size = 0;
     int  mark = 1;
 #ifdef WIN32
-    if (file_name[1]==':') mark = 2;    // ex.) "D:/abc/xyz"
+    if (lpath>=2 && file_name[1]==':') mark = 2;    // ex.) "D:/abc/xyz"
 #endif
 
     char* wrk = (char*)malloc(lpath + 1);
-    while (size < lpath) {
+    if (wrk==NULL) {
+        free(file_name);
+        return JBXL_MALLOC_ERROR;
+    }
+    int result = JBXL_NORMAL;
+    while (size < lpath && result==JBXL_NORMAL) {
         memcpy(wrk, file_name, lpath + 1);
         int dirs = 0;
         long unsigned int ptr = 0;
@@ -2536,12 +2541,12 @@ int  mkdirp(const char* path, mode_t mode)
                 int ret = stat(wrk, &stbuf);
                 if (ret>=0) {
                     if (!(stbuf.st_mode & S_IFDIR)) {
-                        return JBXL_FILE_EXIST_ERROR;
+                        result = JBXL_FILE_EXIST_ERROR;
                     }
                     break;
                 }
                 ret = mkdir(wrk, mode);
-                if (ret<0) return JBXL_DIR_MAKE_ERROR;
+                if (ret<0) result = JBXL_DIR_MAKE_ERROR;
                 break;
             }
             size = ptr;
@@ -2549,7 +2554,8 @@ int  mkdirp(const char* path, mode_t mode)
         mark++;
     }
     free(wrk);
-    return JBXL_NORMAL;
+    free(file_name);
+    return result;
 }
 
 
@@ -2768,16 +2774,12 @@ unsigned char*  decode_base64(unsigned char* buf, int* sz)
 
 bufを base64からデコードする．
 
-変換は bufの先頭から順次行われる．A-Za-z0-9+/ 以外は無視する(例えば改行コード)．@n
-入力バッファ部が 4byte(6bit*4)の場合, 出力バッファ部は 3byte(8bit*3)となる．
-入力バッファ部のバイト数が 4の倍数でない場合(不正なデータ), 足りない入力バッファ部には '='が挿入されているものとみなす．
+ASCII の空白文字は読み飛ばす．末尾の '=' パディングは省略できる．
+不正な文字，文字数，またはパディングを検出した場合は NULL を返す．
 
-返されたデータは free()する必要がある．
-
-@param         buf  base64からデコードする文字列．
-@param[in,out] sz   in:  sz デコードされたデータの長さを格納する intへのポインタ．NULLでも良い．@n
-                    out: デコードされたデータのサイズ．
-@return base64からデコードされたデータ．要 free
+@param  buf  Base64でエンコードされた NUL 終端文字列．
+@param[out] sz  デコードしたバイト数．失敗時は 0．NULL でもよい．
+@return デコードされたデータ．末尾は NUL 終端．要 free()．
 
 @par 例
 @code
@@ -2786,40 +2788,56 @@ bufを base64からデコードする．
 */
 unsigned char*  decode_base64(unsigned char* buf, int* sz)
 {
-    int   i, j, cc=0, bas, lt, ln;
-    unsigned char* dcd;
+    if (sz!=NULL) *sz = 0;
+    if (buf==NULL) return NULL;
 
-    lt = 0;
-    ln = (int)strlen((const char*)buf);
-    while (buf[lt]!='=' && lt<ln) {
-        lt++;
-        if (lt==ln) break;
-    }
-
-    int len = lt/4*3 + (lt%4)*3/4;
-    if (sz!=NULL) *sz = len;
-
-    dcd = (unsigned char*)malloc(len+1);
+    size_t input_len = strcspn((const char*)buf, "=");
+    size_t capacity = input_len/4*3 + (input_len%4)*3/4;
+    unsigned char* dcd = (unsigned char*)malloc(capacity+1);
     if (dcd==NULL) return NULL;
-    memset(dcd, 0, len+1);
 
-    for (i=0; i<lt; i++) {
-        if      (buf[i]>='A' && buf[i]<='Z') cc = buf[i] - 'A';
-        else if (buf[i]>='a' && buf[i]<='z') cc = buf[i] - 'a' + 26;
-        else if (buf[i]>='0' && buf[i]<='9') cc = buf[i] - '0' + 52;
-        else if (buf[i]=='+')                cc = 62;
-        else if (buf[i]=='/')                cc = 63;
+    size_t len = 0;
+    unsigned int pending = 0;
+    int bits = 0;
+    int padding = 0;
+    for (size_t i=0; buf[i]!='\0'; i++) {
+        unsigned char c = buf[i];
+        if (c==' ' || c=='\t' || c=='\n' || c=='\r' || c=='\f' || c=='\v') continue;
+        if (c=='=') {
+            if (++padding>2) goto invalid;
+            continue;
+        }
+        if (padding!=0) goto invalid;
 
-        if (cc<64) {
-            bas = 32;
-            for (j=0; j<6; j++) {
-                setBit(dcd, i*6+j, cc/bas);
-                cc = cc%bas;
-                bas = bas/2;
-            }
+        unsigned int value;
+        if      (c>='A' && c<='Z') value = c - 'A';
+        else if (c>='a' && c<='z') value = c - 'a' + 26;
+        else if (c>='0' && c<='9') value = c - '0' + 52;
+        else if (c=='+')           value = 62;
+        else if (c=='/')           value = 63;
+        else goto invalid;
+
+        pending = (pending << 6) | value;
+        bits += 6;
+        if (bits>=8) {
+            bits -= 8;
+            dcd[len++] = (unsigned char)(pending >> bits);
+            pending &= (1U << bits) - 1;
         }
     }
+
+    // 残り4ビットなら '=' が2個，残り2ビットなら1個．
+    if (bits==6 || (padding!=0 && padding!=bits/2)) goto invalid;
+    if (sz!=NULL) {
+        if (len>INT_MAX) goto invalid;
+        *sz = (int)len;
+    }
+    dcd[len] = '\0';
     return dcd;
+
+invalid:
+    free(dcd);
+    return NULL;
 }
 
 
@@ -2910,6 +2928,7 @@ unsigned char*  encode_base64_filename(unsigned char* buf, int sz, unsigned char
     if (cc==0x00) cc = '-';
 
     unsigned char* enc = encode_base64(buf, sz);
+    if (enc==NULL) return NULL;
 
     int i, len = (int)strlen((char*)enc);
     for (i=0; i<len; i++) {
@@ -3931,8 +3950,6 @@ void  print_logfile(const char* fmt, ...)
 */
 void  print_logfile(const char* fmt, ...)
 {
-    char*  nfmt;
-    int    len;
     int    slfopn = FALSE;
 
     //
@@ -3942,21 +3959,11 @@ void  print_logfile(const char* fmt, ...)
         slfopn = TRUE;
     }
 
-    va_list  args;
+    va_list args;
     va_start(args, fmt);
-
-    len  = (int)strlen(fmt);    
-    nfmt = (char*)malloc(len + 2);
-    if (nfmt==NULL) return;
-
-    strncpy(nfmt, fmt, len);
-    nfmt[len]   = '\n';
-    nfmt[len+1] = '\0';
-
-    vfprintf(FP_LogFile, nfmt, args); 
+    vfprintf(FP_LogFile, fmt, args);
+    fputc('\n', FP_LogFile);
     fflush(FP_LogFile);
-    free(nfmt);
-
     va_end(args);
 
     //
@@ -3978,7 +3985,7 @@ void  open_errfile(void)
 {
     if (FP_ErrFile!=NULL) return;
 
-    FP_LogFile = fopen(JBXL_ERR_FILE, "a");
+    FP_ErrFile = fopen(JBXL_ERR_FILE, "a");
     return;
 }
 
@@ -4006,8 +4013,6 @@ void  print_errfile(const char* fmt, ...)
 */
 void  print_errfile(const char* fmt, ...)
 {
-    char*  nfmt;
-    int    len;
     int    slfopn = FALSE;
 
     //
@@ -4017,21 +4022,11 @@ void  print_errfile(const char* fmt, ...)
         slfopn = TRUE;
     }
 
-    va_list  args;
+    va_list args;
     va_start(args, fmt);
-
-    len  = (int)strlen(fmt);    
-    nfmt = (char*)malloc(len + 2);
-    if (nfmt==NULL) return;
-
-    strncpy(nfmt, fmt, len);
-    nfmt[len]   = '\n';
-    nfmt[len+1] = '\0';
-
-    vfprintf(FP_ErrFile, nfmt, args); 
+    vfprintf(FP_ErrFile, fmt, args);
+    fputc('\n', FP_ErrFile);
     fflush(FP_ErrFile);
-    free(nfmt);
-
     va_end(args);
 
     //
@@ -4054,23 +4049,11 @@ void  print_message(const char* fmt, ...)
 */
 void  print_message(const char* fmt, ...)
 {
-    char*  nfmt;
-    int    len;
 
-    va_list  args;
+    va_list args;
     va_start(args, fmt);
-
-    len  = (int)strlen(fmt);    
-    nfmt = (char*)malloc(len + 1);
-    if (nfmt==NULL) return;
-
-    strncpy(nfmt, fmt, len);
-    nfmt[len] = '\0';
-
-    vfprintf(stderr, nfmt, args); 
+    vfprintf(stderr, fmt, args);
     fflush(stderr);
-    free(nfmt);
-
     va_end(args);
 
     return;
@@ -4088,23 +4071,11 @@ void  fprint_message(FILE *fp, const char* fmt, ...)
 */
 void  fprint_message(FILE* fp, const char* fmt, ...)
 {
-    char*  nfmt;
-    int    len;
 
-    va_list  args;
+    va_list args;
     va_start(args, fmt);
-
-    len  = (int)strlen(fmt);    
-    nfmt = (char*)malloc(len + 1);
-    if (nfmt==NULL) return;
-
-    strncpy(nfmt, fmt, len);
-    nfmt[len] = '\0';
-
-    vfprintf(fp, nfmt, args); 
+    vfprintf(fp, fmt, args);
     fflush(fp);
-    free(nfmt);
-
     va_end(args);
 
     return;

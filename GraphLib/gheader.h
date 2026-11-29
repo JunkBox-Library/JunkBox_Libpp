@@ -15,7 +15,7 @@
 ---
 @par Common形式
 @code
-    CmnHead_Entry   cmhd   : common header. 36Byte. 
+    CmnHead_Entry   cmhd   : common header. 32Byte.
     Graphic　       Header : 画像データ固有のヘッダ
     Graphic         Data   : データ
 @endcode
@@ -23,7 +23,7 @@
 
 @par UN_KNOWN_DATA
 @code
-    CmnHead_Entry   cmhd    : common header. 36Byte.　（省略可）
+    CmnHead_Entry   cmhd    : common header. 32Byte.　（省略可）
     Any Graphic             : 任意のグラフィックデータ
     [Graphic　      Header] : 画像データ固有のヘッダ
     [Graphic        Data]   : データ
@@ -34,7 +34,7 @@ Common Headerは省略可（省略した場合は，本来のファイル形式�
 
 @par RAS_DATA
 @code
-    CmnHead_Entry   cmhd : common header. 36Byte. （省略可）
+    CmnHead_Entry   cmhd : common header. 32Byte. （省略可）
     RasHead         rshd : SunRasterのヘッダー．32Byte. メンバは int型. 
     Graphic         Data : データ
 @endcode
@@ -42,7 +42,7 @@ Common Headerは省略可．Sun Rasterの一番単純な型(Starndard型)
 
 @par USERSET_DATA
 @code
-    CmnHead_Entry   cmhd : common header. 36Byte. （省略可）
+    CmnHead_Entry   cmhd : common header. 32Byte. （省略可）
     ANY HEADER           : ユーザ指定のヘッダ． 
     Graphic         Data : データ
 @endcode
@@ -54,6 +54,9 @@ Common Headeri Entry は省略可．また，ANY HEADERが無い場合もある�
 注）CTファイルに関しては Gio.h を見よ．
 */
 
+
+#include <limits.h>
+#include <stdint.h>
 
 #include "tools.h"
 
@@ -106,7 +109,10 @@ typedef struct _RasHead {
 // 共通ヘッダ
 //
 
-// ファイル用
+// ファイル上の共通ヘッダ長（8個の32ビット整数）
+#define CMN_HEADER_WIRE_SIZE 32
+
+// 共通ヘッダのメタデータ（ホストバイト順）
 typedef struct _CmnHead_Entry {
     int kind;                   ///< Kind of Graphics Format
     int xsize;                  ///< Width of Graphics
@@ -119,7 +125,7 @@ typedef struct _CmnHead_Entry {
 } CmnHead_Entry;
 
 // 作業用
-// x86 と x64 でサイズが変化するので注意！
+// ポインタを含むため sizeof(CmnHead) は ABI に依存する．
 typedef struct _CmnHead {
     union {
         CmnHead_Entry entry;
@@ -137,6 +143,46 @@ typedef struct _CmnHead {
     uByte*    buf;              ///< Ture Header buffer  
     uByte*    grptr;            ///< Pointer to Data 
 } CmnHead;
+
+/** 寸法と画素深度から，パディングなしの画像データ長を計算する．不正な寸法や表現範囲外なら 0． */
+static inline unsigned int cmn_image_data_size(const CmnHead* hd)
+{
+    if (hd->xsize<=0 || hd->ysize<=0 || hd->zsize<=0 || hd->depth<=0) return 0;
+
+    unsigned int size = (unsigned int)hd->depth/8 + (hd->depth%8!=0);
+#if SIZE_MAX < UINT_MAX
+    const unsigned int limit = SIZE_MAX;
+#else
+    const unsigned int limit = UINT_MAX;
+#endif
+    const int dimensions[] = {hd->xsize, hd->ysize, hd->zsize};
+    for (size_t i=0; i<sizeof(dimensions)/sizeof(dimensions[0]); i++) {
+        unsigned int dimension = (unsigned int)dimensions[i];
+        if (size>limit/dimension) return 0;
+        size *= dimension;
+    }
+    return size;
+}
+
+
+/** 完全な16ビット語だけをバイト交換する． */
+static inline void cmn_swap_16bit_words(uByte* data, size_t size)
+{
+    for (size_t i=0; i<size/2; i++) {
+        uByte first = data[2*i];
+        data[2*i] = data[2*i+1];
+        data[2*i+1] = first;
+    }
+}
+
+
+/** 16ビット画素をファイルのバイト順からホストのバイト順に変換する． */
+static inline void cmn_convert_16bit_pixels(CmnHead* hd, int little_endian)
+{
+    if (hd->depth==16 && little_endian!=is_little_endian()) {
+        cmn_swap_16bit_words(hd->grptr, hd->lsize);
+    }
+}
 
 /*
 typedef struct _CmnHead {
