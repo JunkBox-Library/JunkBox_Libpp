@@ -81,7 +81,7 @@
     <ClCompile>
       <Optimization>Disabled</Optimization>
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>.\BasicLib\Lib;.\BasicLib;.\MathLib;.\GraphLib;.\ExtendLib;.\ExtendLib\xLib;..\opencv\build\include;C:\Program Files (x86)\OpenNI\Include;C:\Program Files (x86)\OpenNI2\Include;C:\Program Files (x86)\PrimeSense\NiTE2\Include;.\BREPLib;.\MeshLib;..\zlib-1.3\x86;..\jpeg-9e;..\openjpeg-v2.5.0-windows-x86\include\openjpeg-2.5</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.\BasicLib\Lib;.\BasicLib;.\MathLib;.\GraphLib;.\ExtendLib;.\ExtendLib\xLib;..\opencv\build\include;C:\Program Files (x86)\OpenNI\Include;C:\Program Files (x86)\OpenNI2\Include;C:\Program Files (x86)\PrimeSense\NiTE2\Include;.\BREPLib;.\MeshLib;..\zlib-1.3\include;..\jpeg-9e;..\openjpeg-v2.5.0-windows-x86\include\openjpeg-2.5</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_LIB;_DEBUG;DISABLE_BERKELEYDB;DISABLE_SSL;DISABLE_OPENNI2;DISABLE_OPENCV;ENABLE_ZLIB;HAVE_JPEGLIB_H;ENABLE_JPEGLIB;HAVE_OPENJPEG_H;ENABLE_OPENJPEG;OPENJPEG_VER=25;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <MinimalRebuild>false</MinimalRebuild>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
@@ -127,7 +127,7 @@
       <Optimization>Full</Optimization>
       <InlineFunctionExpansion>OnlyExplicitInline</InlineFunctionExpansion>
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
-      <AdditionalIncludeDirectories>.\BasicLib\Lib;.\BasicLib;.\MathLib;.\GraphLib;.\ExtendLib\xLib;.\ExtendLib;C:\Program Files (x86)\OpenNI\Include;C:\Program Files (x86)\OpenNI2\Include;C:\Program Files (x86)\PrimeSense\NiTE2\Include;..\opencv\build\include;.\BREPLib;.\MeshLib;..\zlib-1.3\x86;..\jpeg-9e;..\openjpeg-v2.5.0-windows-x86\include\openjpeg-2.5</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.\BasicLib\Lib;.\BasicLib;.\MathLib;.\GraphLib;.\ExtendLib\xLib;.\ExtendLib;C:\Program Files (x86)\OpenNI\Include;C:\Program Files (x86)\OpenNI2\Include;C:\Program Files (x86)\PrimeSense\NiTE2\Include;..\opencv\build\include;.\BREPLib;.\MeshLib;..\zlib-1.3\include;..\jpeg-9e;..\openjpeg-v2.5.0-windows-x86\include\openjpeg-2.5</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_LIB;_UNICODE;NDEBUG;DISABLE_BERKELEYDB;DISABLE_SSL;DISABLE_OPENNI2;DISABLE_OPENCV;ENABLE_ZLIB;HAVE_JPEGLIB_H;ENABLE_JPEGLIB;HAVE_OPENJPEG_H;ENABLE_OPENJPEG;OPENJPEG_VER=25;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
@@ -270,6 +270,7 @@
     <ClInclude Include="ExtendLib\xLib\dh_tool.h" />
     <ClInclude Include="ExtendLib\xLib\gz_tool.h" />
     <ClInclude Include="ExtendLib\xLib\https_tool.h" />
+    <ClInclude Include="ExtendLib\xLib\http_file_internal.h" />
     <ClInclude Include="ExtendLib\xLib\http_tool.h" />
     <ClInclude Include="ExtendLib\LogRingBuffer.h" />
     <ClInclude Include="ExtendLib\xLib\ipaddr_tool.h" />

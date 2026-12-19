@@ -367,6 +367,9 @@
     <ClInclude Include="ExtendLib\xLib\bvh_tool.h">
       <Filter>ヘッダー ファイル\ExtendLib\xLib</Filter>
     </ClInclude>
+    <ClInclude Include="ExtendLib\xLib\http_file_internal.h">
+      <Filter>ヘッダー ファイル\ExtendLib\xLib</Filter>
+    </ClInclude>
     <ClInclude Include="ExtendLib\xLib\http_tool.h">
       <Filter>ヘッダー ファイル\ExtendLib\xLib</Filter>
     </ClInclude>
