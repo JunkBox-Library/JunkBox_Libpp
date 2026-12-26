@@ -114,7 +114,7 @@ void  GLTFData::init(void)
     this->image_list        = new_tList_anchor_node();
     this->material_list     = new_tList_anchor_node();
 
-    this->affineRoot.init();
+    this->affineRoot.reset();           // コンストラクタ（または前回）の行列を解放してから単位変換にする．affineRoot は GLTFData が所有する
 
     this->bin_buffer        = init_Buffer();
     this->bin_offset        = 0;
@@ -220,7 +220,7 @@ void  GLTFData::initGLTF(void)
 
     json_insert_parse(this->json_data, "{\"scene\":0}");
     this->scenes       = json_append_array_key(this->json_data, "scenes");
-    this->scenes_name  = json_insert_parse(this->scenes, "{\"name\":}");
+    this->scenes_name  = json_insert_parse(this->scenes, "{\"name\":\"\"}");  // 名前は addScenes() で設定する．初期値は空文字列
     this->scenes_nodes = json_append_array_key(this->scenes->next, "nodes");
     this->nodes        = json_append_array_key(this->json_data, "nodes");
     this->skins        = json_append_array_key(this->json_data, "skins");
@@ -619,13 +619,13 @@ void  GLTFData::addShell(MeshObjectData* shelldata, bool collider, SkinJointData
     }
 
     // for UE5 Bug
-    AffineTrans<double> ue_trans;
-    ue_trans.init();
+    AffineTrans<double> ue_trans;       // コンストラクタで単位変換になっている（init() を呼ぶと行列が残る）
     if (affine!=NULL && this->engine==JBXL_3D_ENGINE_UE) {
         AffineTrans<double> bstrans = this->getAffineBaseTrans4Engine();
         AffineTrans<double> invroot = this->affineRoot.getInverseAffine();
         bstrans.affineMatrixAfter(*affine);
         bstrans.affineMatrixBefore(invroot);
+        ue_trans.free();                // コンストラクタの行列を解放してから，getInverseAffine() が作った行列を受け取る
         ue_trans = bstrans.getInverseAffine();
         ue_trans.computeMatrix();
         bstrans.free();
@@ -1389,7 +1389,7 @@ void  GLTFData::addMaterials(MeshFacetNode* facet)
                 json_insert_parse(this->materials, buf);
                 tJson* pbr = search_key_json(this->materials, "pbrMetallicRoughness", FALSE, this->material_no + 1);
                 if (pbr!=NULL) {
-                    this->addMaterialParameters(pbr, facet);
+                    this->addMaterialParameters(pbr, facet, img_no);
                 }
                 this->material_no++;
             }
@@ -1400,15 +1400,46 @@ void  GLTFData::addMaterials(MeshFacetNode* facet)
 }
 
 
+/*
+OpenSim (Blinn-Phong) のパラメータから PBR の smoothness (= 1 - roughness) を求める．
+
+Unity 用の SelectOARShader.cs (URP) の GetSmoothness() と同じ表．どちらかを変更する場合は両方を直すこと．
+  - OpenSim の Materials（Glossiness = SpecExp，Environment = EnvIntensity）が設定されている場合: Glossiness
+  - それ以外はレガシーの Shiny から: なし 0.0，低 0.3，中 0.5，高 0.7（経験的な値）
+*/
+static float  _gltf_smoothness(MaterialParam* param)
+{
+    double specexp = param->getSpecExp();
+    double envint  = param->getEnvironment();
+    if (specexp>0.0 || envint>0.0) {
+        if (specexp<0.0) specexp = 0.0;
+        else if (specexp>1.0) specexp = 1.0;
+        return (float)specexp;
+    }
+
+    static const float shiny_smoothness[4] = { 0.0f, 0.3f, 0.5f, 0.7f };
+    int shiny = (int)(param->getShininess()*3.0 + 0.5);     // shininess = Shiny/3 (0, 1/3, 2/3, 1)
+    if (shiny<0) shiny = 0;
+    else if (shiny>3) shiny = 3;
+    return shiny_smoothness[shiny];
+}
+
+
 /**
-void  GLTFData::addMaterialParameters(tJson* pbr, MeshFacetNode* facet)
+void  GLTFData::addMaterialParameters(tJson* pbr, MeshFacetNode* facet, int tex_no)
 
 マテリアルのパラメータを設定する．
+OpenSim (Blinn-Phong) のパラメータを glTF (PBR Metallic-Roughness) のパラメータに変換する．
+変換の規則は Unity 用の SelectOARShader.cs (URP) と同じにしている．
+
+@param pbr     マテリアルの pbrMetallicRoughness ノード
+@param facet   マテリアルを持つ FACET
+@param tex_no  ベースカラーのテクスチャ番号．グローの発光テクスチャに使用する．-1 なら使用しない．
 
 glTF-2.0.html
     5.19. Material
 */
-void  GLTFData::addMaterialParameters(tJson* pbr, MeshFacetNode* facet)
+void  GLTFData::addMaterialParameters(tJson* pbr, MeshFacetNode* facet, int tex_no)
 {
     char buf[LBUF];
 
@@ -1427,15 +1458,22 @@ void  GLTFData::addMaterialParameters(tJson* pbr, MeshFacetNode* facet)
     snprintf(buf, LBUF-1, JBXL_GLTF_MTLS_BCOLORF, red, green, blue, transp);
     json_insert_parse(pbr, buf);
 
+    // OpenSim (Blinn-Phong) のマテリアルは金属ではない．
+    // glTF では metallicFactor を省略すると 1.0（金属）になるため，常に 0.0 を出力する．
+    memset(buf, 0, LBUF);
+    snprintf(buf, LBUF-1, JBXL_GLTF_MTLS_METALF, 0.0f);
+    json_insert_parse(pbr, buf);
+
+    // 滑らかさ．地形は従来どおり roughnessFactor を出力しない（既定値 1.0）
     if (kind_obj!='E') {        // !Earth
-        float shininess = (float)param.getShininess();
+        float smoothness = _gltf_smoothness(&param);
         memset(buf, 0, LBUF);
-        snprintf(buf, LBUF-1, JBXL_GLTF_MTLS_ROUGHF, 1.0f - shininess);
+        snprintf(buf, LBUF-1, JBXL_GLTF_MTLS_ROUGHF, 1.0f - smoothness);
         json_insert_parse(pbr, buf);
     }
 
     //
-    // bright(0 or 1), light(?)
+    // light(?) は未対応
     //
     if (kind_obj=='T' || kind_obj=='G') {       // Tree and Grass
         json_insert_parse(pbr->prev, "{\"alphaMode\":\"BLEND\"}");
@@ -1448,6 +1486,8 @@ void  GLTFData::addMaterialParameters(tJson* pbr, MeshFacetNode* facet)
     }
     else if (alpha_mode==MATERIAL_ALPHA_MASKING && hasAlpha) {
         json_insert_parse(pbr->prev, "{\"alphaMode\":\"MASK\"}");
+        // OpenSim の AlphaMaskCutoff（0〜255）をそのまま使う．alpha < cutoff の画素を描画しない点は glTF と同じ
+        // （0 なら全ての画素を描画する）．
         float cutoff = (float)texture.getAlphaCutoff();
         memset(buf, 0, LBUF);
         snprintf(buf, LBUF-1, JBXL_GLTF_MTLS_CUTOFF, cutoff);
@@ -1464,11 +1504,34 @@ void  GLTFData::addMaterialParameters(tJson* pbr, MeshFacetNode* facet)
         }
     }
 
+    // グロー: 色 × グロー を発光色にし，テクスチャがあればベースカラーのテクスチャを発光テクスチャにも使う
     float glow = (float)param.getGlow();
     if (glow>0.0) {
         memset(buf, 0, LBUF);
         snprintf(buf, LBUF-1, JBXL_GLTF_MTLS_EMISSIVE, glow*red, glow*green, glow*blue);
         json_insert_parse(pbr->prev, buf);
+        if (tex_no>=0) {
+            memset(buf, 0, LBUF);
+            snprintf(buf, LBUF-1, JBXL_GLTF_MTLS_EMISSIVE_TEX, tex_no);
+            json_insert_parse(pbr->prev, buf);
+        }
+    }
+
+    // ライティングを受けない (KHR_materials_unlit) にするもの
+    //   フルブライト．地形は対象外
+    //   メッシュアバター（スキン付きメッシュ）の一般のオブジェクトで，Alpha ブレンドかつテクスチャに Alpha があるもの（髪など）．
+    //   alphaMode は上で BLEND になっている．DAE 用の SelectOARShader.cs (URP) の IsUnlitTransparent() と同じ条件にすること．
+    //   メッシュアバターの判定（MaterialParam::isAvatar()．oarconv の isMeshAvatarSkin()）は経験的なもので，
+    //   スキンを持つメッシュをすべて対象にするため，人型以外（アニメッシュの NPC，馬等）も含まれる．
+    // extensionsRequired には入れないので，未対応のビューアでは通常の PBR として表示される．
+    bool avatar_trans = (param.isAvatar() && kind_obj=='O' && alpha_mode==MATERIAL_ALPHA_BLENDING && hasAlpha);
+    if ((param.getBright()>0.5 && kind_obj!='E') || avatar_trans) {
+        json_insert_parse(pbr->prev, JBXL_GLTF_MTLS_UNLIT);
+        tJson* ext = search_key_json(this->json_data, "extensionsUsed", FALSE, 1);
+        if (ext==NULL) {
+            ext = json_append_array_key(this->json_data, "extensionsUsed");
+            json_append_array_str_val(ext, JBXL_GLTF_EXT_UNLIT);
+        }
     }
 
     DEBUG_MODE param.printParam(stderr);

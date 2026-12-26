@@ -85,6 +85,7 @@ public:
     bool    isBlankTexture (const char* name);
 
     void    setJointLocationMatrix(void);
+    bool    hasPelvisJoint(SkinJointData* skin_joint);
     void    deleteNousedJoints(tXML* delete_tag);
     void    deleteListJoints(tXML* top_tag, tList* joints_name);
 
