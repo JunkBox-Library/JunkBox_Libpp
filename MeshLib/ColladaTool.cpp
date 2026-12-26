@@ -203,6 +203,31 @@ void  ColladaXML::addShell(MeshObjectData* shelldata, bool collider, SkinJointDa
         // 解放しない（所有権は addShell() に移る）ので，ここで解放する．
         del_all_xml(&joints_template);
     }
+
+    // スキンを持つ（controller を作る）SHELL では，重みの無い頂点に最も近い頂点の重みをコピーする（GLTFData::addShell() と同じ処理）．
+    // 補完しないと重み 0 のまま出力され，Unity では参照しているジョイント (joint 0) の重みが 1 にされる．
+    // shelldata の weight_value は書き換えられる（呼び出し側の OARTool は addShell() の後で shelldata を解放する）．
+    if (skin_joint!=NULL) {
+        const char* name = (const char*)shelldata->alt_name.buf;
+        if (name==NULL) name = (const char*)shelldata->data_name.buf;
+        if (name==NULL) name = "(no name)";
+        //
+        int ret = FillEmptyWeights(shelldata->facet);
+        if (ret<0) {
+            // 補完が途中で失敗した（重みは一部だけ書き換えられている）．不完全なスキンデータを出力しないよう，DAE をエラーにする．
+            PRINT_MESG("ERROR: ColladaXML::addShell: failed to fill the empty weights of %s. the DAE is not output.\n", name);
+            this->xml_error  = true;
+            this->has_joints = false;
+            return;
+        }
+        else if (ret>0) {
+            // 重みを持つ頂点が無い SHELL は，スキンを付けずに（静的なメッシュとして）出力する．skin_joint は借用なので解放しない．
+            // joints_template は上で joints_template_tag に保持されているので，後の SHELL で使われる（mPelvis が無い場合と同じ）．
+            PRINT_MESG("WARNING: ColladaXML::addShell: no vertex in %s has weights. output as static mesh.\n", name);
+            skin_joint = NULL;
+            this->has_joints = false;
+        }
+    }
     //
     char* geom_id = this->addGeometry(shelldata);                           // 幾何情報を配置
     char* ctrl_id = this->addController(geom_id, shelldata, skin_joint);    // Joints 情報を配置
