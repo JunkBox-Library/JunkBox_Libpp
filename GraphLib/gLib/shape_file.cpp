@@ -1,0 +1,172 @@
+﻿/**
+@brief    SHAPE FILE TOOL
+@file     shape_file.c
+@author   Fumi.Iseki (C)
+*/
+
+#include <limits.h>
+#include <stdint.h>
+#include  "shape_file.h"
+#include  "jbxl_state.h"
+
+
+static int shape_seek(FILE* fp, int64_t offset)
+{
+    return offset>=0 && offset<=LONG_MAX && fseek(fp, (long)offset, SEEK_SET)==0;
+}
+
+
+static int shape_read_int(FILE* fp, int* value, int big_endian)
+{
+    unsigned char bytes[4];
+    if (fread(bytes, 1, sizeof(bytes), fp)!=sizeof(bytes)) return FALSE;
+    *value = big_endian ? int_from_big_endian(bytes) : int_from_little_endian(bytes);
+    return TRUE;
+}
+
+
+ShapeIndex* read_shape_index_file(FILE* fp)
+{
+    int magic, type;
+    if (fp==NULL || !shape_seek(fp, 0) || !shape_read_int(fp, &magic, TRUE) || magic!=9994 ||
+        !shape_seek(fp, 32) || !shape_read_int(fp, &type, FALSE) || fseek(fp, 0, SEEK_END)!=0) return NULL;
+    long length = ftell(fp);
+    if (length<=100 || (length-100)%8!=0 || (length-100)/8>INT_MAX) return NULL;
+    int count = (int)((length-100)/8);
+    if ((size_t)count>SIZE_MAX/sizeof(ShapeIndex) || !shape_seek(fp, 100)) return NULL;
+
+    ShapeIndex* index = (ShapeIndex*)calloc((size_t)count, sizeof(*index));
+    if (index==NULL) return NULL;
+    for (int i=0; i<count; i++) {
+        if (!shape_read_int(fp, &index[i].offset, TRUE) || index[i].offset<50 ||
+            !shape_read_int(fp, &index[i].size, TRUE) || index[i].size<0) {
+            free(index);
+            return NULL;
+        }
+        index[i].datanum = i;
+        index[i].type = type;
+        index[i].maxnum = count;
+    }
+    return index;
+}
+
+
+BSGraph*  read_shape_main_file(ShapeIndex* idx, BSGraph* mp, vector og, vector dd, FILE* fp)
+{
+    double xmin, ymin, zmin, xmax, ymax, zmax;
+    unsigned char rdbyte[8];
+    int magic, type;
+    if (idx==NULL || fp==NULL || !shape_seek(fp, 0) ||
+        !shape_read_int(fp, &magic, TRUE) || magic!=9994 ||
+        !shape_seek(fp, 32) || !shape_read_int(fp, &type, FALSE) ||
+        idx->type!=type || type!=SHAPE_TYPE_POLYGON) return NULL;
+
+    // Bounding Box
+    if (!shape_seek(fp, 36)) return NULL;
+    if (fread(rdbyte, 1, sizeof(rdbyte), fp)!=sizeof(rdbyte)) return NULL;
+    xmin = double_from_little_endian((void*)rdbyte);
+    if (fread(rdbyte, 1, sizeof(rdbyte), fp)!=sizeof(rdbyte)) return NULL;
+    ymin = double_from_little_endian((void*)rdbyte);
+    if (fread(rdbyte, 1, sizeof(rdbyte), fp)!=sizeof(rdbyte)) return NULL;
+    xmax = double_from_little_endian((void*)rdbyte);
+    if (fread(rdbyte, 1, sizeof(rdbyte), fp)!=sizeof(rdbyte)) return NULL;
+    ymax = double_from_little_endian((void*)rdbyte);
+    if (fread(rdbyte, 1, sizeof(rdbyte), fp)!=sizeof(rdbyte)) return NULL;
+    zmin = double_from_little_endian((void*)rdbyte);
+    if (fread(rdbyte, 1, sizeof(rdbyte), fp)!=sizeof(rdbyte)) return NULL;
+    zmax = double_from_little_endian((void*)rdbyte);
+
+    //
+    int allocated = (mp==NULL);
+    if (allocated) {
+        mp = (BSGraph*)calloc(1, sizeof(*mp));
+        if (mp==NULL) return NULL;
+    }
+    if (!isfinite(dd.x) || dd.x<=0.0) dd.x = 1.0;
+    if (!isfinite(dd.y) || dd.y<=0.0) dd.y = 1.0;
+    if (!isfinite(dd.z) || dd.z<=0.0) dd.z = 1.0;
+    if (mp->gp==NULL) {
+        double xsize = (xmax-xmin)/dd.x;
+        double ysize = (ymax-ymin)/dd.y;
+        double zsize = (zmax-zmin)/dd.z;
+        if (!isfinite(xsize) || xsize<0 || xsize>=INT_MAX-1 ||
+            !isfinite(ysize) || ysize<0 || ysize>=INT_MAX-1 ||
+            !isfinite(zsize) || zsize<0 || zsize>=INT_MAX-1) {
+            if (allocated) free(mp);
+            return NULL;
+        }
+        *mp = make_BSGraph((int)xsize+1, (int)ysize+1, (int)zsize+1);
+        if (mp->gp==NULL) {
+            if (allocated) free(mp);
+            return NULL;
+        }
+        og  = set_vector(xmin, ymax, zmin);
+    }
+
+    //
+    mp->state = JBXL_NORMAL;
+    switch(idx->type) {
+
+      case SHAPE_TYPE_POLYGON :
+        draw_shape_polygon(idx, mp, og, dd, 255, fp);
+        break;
+    }
+
+    return mp;
+}
+
+
+void  draw_shape_polygon(ShapeIndex* idx, BSGraph* mp, vector og, vector dd, int cc, FILE* fp)
+{
+    long length;        // goto より前で宣言する（C++ では初期化を飛び越える goto はエラー）
+    int  plane;
+    if (mp==NULL) return;
+    if (idx==NULL || fp==NULL || mp->gp==NULL || !isfinite(dd.x) ||
+        !isfinite(dd.y) || dd.x<=0 || dd.y<=0) goto invalid;
+    if (fseek(fp, 0, SEEK_END)!=0) goto invalid;
+    length = ftell(fp);
+    if (length<100) goto invalid;
+
+    plane = isfinite(og.z) && og.z>=0 && og.z+0.5<mp->zs ? (int)(og.z+0.5) : 0;
+    for (int i=0; i<idx->maxnum; i++) {
+        const ShapeIndex* record = &idx[i];
+        int64_t start = (int64_t)record->offset*2+8;
+        int64_t bytes = (int64_t)record->size*2;
+        int type;
+        if (start<108 || start>length || bytes<4 || bytes>length-start ||
+            !shape_seek(fp, start) || !shape_read_int(fp, &type, FALSE)) goto invalid;
+        if (type==SHAPE_TYPE_NULL_SHAPE) continue;
+
+        int parts, points;
+        if (type!=SHAPE_TYPE_POLYGON || bytes<44 || !shape_seek(fp, start+36) ||
+            !shape_read_int(fp, &parts, FALSE) || !shape_read_int(fp, &points, FALSE) ||
+            parts<=0 || points<parts || 44+(int64_t)parts*4+(int64_t)points*16>bytes) goto invalid;
+
+        int end = 0;
+        for (int j=0; j<parts; j++) {
+            int first = end;
+            if (!shape_seek(fp, start+44+(int64_t)j*4) ||
+                !shape_read_int(fp, &first, FALSE) || first!=end) goto invalid;
+            end = points;
+            if (j+1<parts && !shape_read_int(fp, &end, FALSE)) goto invalid;
+            if (end<=first || end>points ||
+                !shape_seek(fp, start+44+(int64_t)parts*4+(int64_t)first*16)) goto invalid;
+
+            int ox = 0, oy = 0;
+            for (int k=first; k<end; k++) {
+                unsigned char point[16];
+                if (fread(point, 1, sizeof(point), fp)!=sizeof(point)) goto invalid;
+                double x = (double_from_little_endian(point)-og.x)/dd.x+0.5;
+                double y = (og.y-double_from_little_endian(point+8))/dd.y+0.5;
+                if (!isfinite(x) || !isfinite(y) || fabs(x)>INT_MAX/4 || fabs(y)>INT_MAX/4) goto invalid;
+                if (k!=first) bline3d(*mp, ox, oy, plane, (int)x, (int)y, plane, cc);
+                ox = (int)x;
+                oy = (int)y;
+            }
+        }
+    }
+    return;
+
+invalid:
+    mp->state = JBXL_GRAPH_HEADER_ERROR;
+}
