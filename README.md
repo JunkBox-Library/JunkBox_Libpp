@@ -9,7 +9,7 @@ git clone https://github.com/JunkBox-Library/JunkBox_Libpp.git JubkBox_Lib++
 ```
 
 ## Needed External Tool
-### Visual Studio Comminity 2022 (VC++)
+### Visual Studio Comminity 2026 (VC++)
 
 ## Recommended External Libraries
 * of course, you can use another libraries (requires JunkBox_Lib++_2022.vcxproj configuration change)
