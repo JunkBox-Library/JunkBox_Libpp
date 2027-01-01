@@ -12,7 +12,7 @@ git clone https://github.com/JunkBox-Library/JunkBox_Libpp.git JubkBox_Lib++
 ### Visual Studio Comminity 2026 (VC++)
 
 ## Recommended External Libraries
-* of course, you can use another libraries (requires JunkBox_Lib++_2022.vcxproj configuration change)
+* of course, you can use another libraries (requires JunkBox_Lib++_2026.vcxproj configuration change)
 ### OpenJpeg
 * x64: **openjpeg-v2.5.0-windows-x64.zip**
 * x86: **openjpeg-v2.5.0-windows-x86.zip**
@@ -34,6 +34,23 @@ git clone https://github.com/JunkBox-Library/JunkBox_Libpp.git JubkBox_Lib++
   * https://sourceforge.net/projects/libpng/files/libpng16/1.6.43/
   * compile using cmake-gui and VS Community
  
+### OpenSSL (optional)
+* Compile (headers)
+  * MSBuild property **OpenSSLMode**
+    * **Auto** (default): SSL functions are enabled if the headers are found, otherwise disabled.
+    * **On**: enabled. It is an error if the headers are not found.
+    * **Off**: disabled, even if the headers exist.
+  * Headers are searched in
+    * x64: **..\openssl\x64\include**, **C:\Program Files\OpenSSL-Win64\include**
+    * x86: **..\openssl\x86\include**, **C:\Program Files (x86)\OpenSSL-Win32\include**
+  * Another folder: property **OpenSSLIncludeDir**
+  * Ex. `msbuild JunkBox_Lib++_2026.vcxproj /p:Configuration=Release /p:Platform=x64 /p:OpenSSLMode=On /p:OpenSSLIncludeDir=D:\openssl\include`
+* Link (your application)
+  * JunkBox_Lib++.lib does not contain OpenSSL. Your application must link **libssl.lib** and **libcrypto.lib**.
+  * Add the folder of these libraries to *Additional Library Directories* (/LIBPATH). Use the same platform (x64/x86) and the same version as the headers.
+  * Define **ENABLE_SSL** and **HAVE_OPENSSL_SSL_H**, and add the include folder of OpenSSL, if you include ssl_tool.h, dh_tool.h or https_tool.h.
+  * If these are import libraries, the DLLs (libssl-3*.dll, libcrypto-3*.dll) are necessary to run.
+
 ### Location of the folders (default)
 * jpeg-9e
 * JunkBox_Lib++
@@ -46,7 +63,7 @@ git clone https://github.com/JunkBox-Library/JunkBox_Libpp.git JubkBox_Lib++
 * [JunkBox_Lib++_devel_env.zip](https://blackjack.nsl.tuis.ac.jp/Download/Release/JunkBox_Lib++_devel_env_1.10.zip)
 
 ## Compile
-* double click **JunkBox_Lib++_2022.vcxproj**
+* double click **JunkBox_Lib++_2026.vcxproj**
 * build targets
 
 ### Lib Pragma for VC++

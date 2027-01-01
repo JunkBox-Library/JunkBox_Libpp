@@ -69,6 +69,12 @@
     <Filter Include="ヘッダー ファイル\MeshLib">
       <UniqueIdentifier>{35081c7f-6dc2-4408-a799-9b2edc5468b9}</UniqueIdentifier>
     </Filter>
+    <Filter Include="ヘッダー ファイル\GraphLib\gLib">
+      <UniqueIdentifier>{6615a421-7e22-42b2-8b48-12a6c7ec9ec3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\GraphLib\gLib">
+      <UniqueIdentifier>{868d961a-de32-4d61-b848-cf8f80ca6d72}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="BasicLib\ClassBox.cpp">
@@ -266,6 +272,18 @@
     <ClCompile Include="BasicLib\Lib\tjson.cpp">
       <Filter>ソース ファイル\BasicLib\Lib</Filter>
     </ClCompile>
+    <ClCompile Include="BasicLib\Lib\noise.cpp">
+      <Filter>ソース ファイル\BasicLib\Lib</Filter>
+    </ClCompile>
+    <ClCompile Include="ExtendLib\xLib\tar_tool.cpp">
+      <Filter>ソース ファイル\ExtendLib\xLib</Filter>
+    </ClCompile>
+    <ClCompile Include="GraphLib\gLib\image_check.cpp">
+      <Filter>ソース ファイル\GraphLib\gLib</Filter>
+    </ClCompile>
+    <ClCompile Include="GraphLib\gLib\gheader.cpp">
+      <Filter>ソース ファイル\GraphLib\gLib</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="BasicLib\BasicLib.h">
@@ -281,9 +299,6 @@
       <Filter>ヘッダー ファイル\GraphLib</Filter>
     </ClInclude>
     <ClInclude Include="GraphLib\Gdata.h">
-      <Filter>ヘッダー ファイル\GraphLib</Filter>
-    </ClInclude>
-    <ClInclude Include="GraphLib\gheader.h">
       <Filter>ヘッダー ファイル\GraphLib</Filter>
     </ClInclude>
     <ClInclude Include="GraphLib\Gio.h">
@@ -483,6 +498,18 @@
     </ClInclude>
     <ClInclude Include="BasicLib\Lib\tjson.h">
       <Filter>ヘッダー ファイル\BasicLib\Lib</Filter>
+    </ClInclude>
+    <ClInclude Include="BasicLib\Lib\noise.h">
+      <Filter>ヘッダー ファイル\BasicLib\Lib</Filter>
+    </ClInclude>
+    <ClInclude Include="ExtendLib\xLib\tar_tool.h">
+      <Filter>ヘッダー ファイル\ExtendLib\xLib</Filter>
+    </ClInclude>
+    <ClInclude Include="GraphLib\gLib\image_check.h">
+      <Filter>ヘッダー ファイル\GraphLib\gLib</Filter>
+    </ClInclude>
+    <ClInclude Include="GraphLib\gLib\gheader.h">
+      <Filter>ヘッダー ファイル\GraphLib\gLib</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

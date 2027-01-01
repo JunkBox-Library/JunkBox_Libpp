@@ -66,6 +66,29 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
+  <!--
+    OpenSSLMode        Auto: OpenSSL のヘッダが見つかれば SSL を有効にする（既定），On: 有効にする．見つからなければエラー，Off: 無効にする
+    OpenSSLIncludeDir  OpenSSL のヘッダのフォルダ（openssl\ssl.h の親の親）．指定しない場合は下の場所を探す
+  -->
+  <PropertyGroup>
+    <OpenSSLMode Condition="'$(OpenSSLMode)'==''">Auto</OpenSSLMode>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(OpenSSLIncludeDir)'=='' And '$(Platform)'=='x64'">
+    <OpenSSLIncludeDir Condition="exists('..\openssl\x64\include\openssl\ssl.h')">..\openssl\x64\include</OpenSSLIncludeDir>
+    <OpenSSLIncludeDir Condition="'$(OpenSSLIncludeDir)'=='' And exists('C:\Program Files\OpenSSL-Win64\include\openssl\ssl.h')">C:\Program Files\OpenSSL-Win64\include</OpenSSLIncludeDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(OpenSSLIncludeDir)'=='' And '$(Platform)'=='Win32'">
+    <OpenSSLIncludeDir Condition="exists('..\openssl\x86\include\openssl\ssl.h')">..\openssl\x86\include</OpenSSLIncludeDir>
+    <OpenSSLIncludeDir Condition="'$(OpenSSLIncludeDir)'=='' And exists('C:\Program Files (x86)\OpenSSL-Win32\include\openssl\ssl.h')">C:\Program Files (x86)\OpenSSL-Win32\include</OpenSSLIncludeDir>
+  </PropertyGroup>
+  <PropertyGroup>
+    <OpenSSLDefinitions>DISABLE_SSL</OpenSSLDefinitions>
+    <OpenSSLUseDir></OpenSSLUseDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(OpenSSLMode)'!='Off' And '$(OpenSSLIncludeDir)'!='' And exists('$(OpenSSLIncludeDir)\openssl\ssl.h')">
+    <OpenSSLDefinitions>ENABLE_SSL;HAVE_OPENSSL_SSL_H</OpenSSLDefinitions>
+    <OpenSSLUseDir>$(OpenSSLIncludeDir)</OpenSSLUseDir>
+  </PropertyGroup>
   <PropertyGroup>
     <_ProjectFileVersion>10.0.40219.1</_ProjectFileVersion>
     <OutDir Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(SolutionDir)$(Configuration)\</OutDir>
@@ -81,8 +104,8 @@
     <ClCompile>
       <Optimization>Disabled</Optimization>
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>.\BasicLib\Lib;.\BasicLib;.\MathLib;.\GraphLib;.\ExtendLib;.\ExtendLib\xLib;..\opencv\build\include;C:\Program Files (x86)\OpenNI\Include;C:\Program Files (x86)\OpenNI2\Include;C:\Program Files (x86)\PrimeSense\NiTE2\Include;.\BREPLib;.\MeshLib;..\zlib-1.3\include;..\jpeg-9e;..\openjpeg-v2.5.0-windows-x86\include\openjpeg-2.5</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>WIN32;_LIB;_DEBUG;DISABLE_BERKELEYDB;DISABLE_SSL;DISABLE_OPENNI2;DISABLE_OPENCV;ENABLE_ZLIB;HAVE_ZLIB_H;HAVE_JPEGLIB_H;ENABLE_JPEGLIB;HAVE_OPENJPEG_H;ENABLE_OPENJPEG;OPENJPEG_VER=25;_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_WARNINGS;_WINSOCK_DEPRECATED_NO_WARNINGS=;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>.\BasicLib\Lib;.\BasicLib;.\MathLib;.\GraphLib;.\ExtendLib;.\ExtendLib\xLib;..\opencv\build\include;C:\Program Files (x86)\OpenNI\Include;C:\Program Files (x86)\OpenNI2\Include;C:\Program Files (x86)\PrimeSense\NiTE2\Include;.\BREPLib;.\MeshLib;..\zlib-1.3\include;..\jpeg-9e;..\openjpeg-v2.5.0-windows-x86\include\openjpeg-2.5;$(OpenSSLUseDir)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;_LIB;_DEBUG;DISABLE_BERKELEYDB;$(OpenSSLDefinitions);DISABLE_OPENNI2;DISABLE_OPENCV;ENABLE_ZLIB;HAVE_ZLIB_H;HAVE_JPEGLIB_H;ENABLE_JPEGLIB;HAVE_OPENJPEG_H;ENABLE_OPENJPEG;OPENJPEG_VER=25;_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_WARNINGS;_WINSOCK_DEPRECATED_NO_WARNINGS=;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <MinimalRebuild>false</MinimalRebuild>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
@@ -104,8 +127,8 @@
     <ClCompile>
       <Optimization>Disabled</Optimization>
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>.\BasicLib\Lib;.\BasicLib;.\MathLib;.\GraphLib;.\ExtendLib;.\ExtendLib\xLib;C:\Program Files\OpenNI\Include;C:\Program Files\OpenNI2\Include;C:\Program Files\PrimeSense\NiTE2\Include;..\opencv\build\include;.\BREPLib;.\MeshLib;..\zlib-1.3\include;..\jpeg-9e;..\openjpeg-v2.5.0-windows-x64\include\openjpeg-2.5;..\lpng16\include</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>WIN32;WIN64;_LIB;_UNICODE;_DEBUG;DISABLE_BERKELEYDB;DISABLE_SSL;DISABLE_OPENNI2;DISABLE_OPENCV;ENABLE_ZLIB;HAVE_ZLIB_H;HAVE_JPEGLIB_H;ENABLE_JPEGLIB;HAVE_OPENJPEG_H;ENABLE_OPENJPEG;OPENJPEG_VER=25;ENABLE_PNG;_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_WARNINGS;_WINSOCK_DEPRECATED_NO_WARNINGS=;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>.\BasicLib\Lib;.\BasicLib;.\MathLib;.\GraphLib;.\ExtendLib;.\ExtendLib\xLib;C:\Program Files\OpenNI\Include;C:\Program Files\OpenNI2\Include;C:\Program Files\PrimeSense\NiTE2\Include;..\opencv\build\include;.\BREPLib;.\MeshLib;..\zlib-1.3\include;..\jpeg-9e;..\openjpeg-v2.5.0-windows-x64\include\openjpeg-2.5;..\lpng16\include;$(OpenSSLUseDir)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;WIN64;_LIB;_UNICODE;_DEBUG;DISABLE_BERKELEYDB;$(OpenSSLDefinitions);DISABLE_OPENNI2;DISABLE_OPENCV;ENABLE_ZLIB;HAVE_ZLIB_H;HAVE_JPEGLIB_H;ENABLE_JPEGLIB;HAVE_OPENJPEG_H;ENABLE_OPENJPEG;OPENJPEG_VER=25;ENABLE_PNG;_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_WARNINGS;_WINSOCK_DEPRECATED_NO_WARNINGS=;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <FunctionLevelLinking>true</FunctionLevelLinking>
@@ -127,8 +150,8 @@
       <Optimization>Full</Optimization>
       <InlineFunctionExpansion>OnlyExplicitInline</InlineFunctionExpansion>
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
-      <AdditionalIncludeDirectories>.\BasicLib\Lib;.\BasicLib;.\MathLib;.\GraphLib;.\ExtendLib\xLib;.\ExtendLib;C:\Program Files (x86)\OpenNI\Include;C:\Program Files (x86)\OpenNI2\Include;C:\Program Files (x86)\PrimeSense\NiTE2\Include;..\opencv\build\include;.\BREPLib;.\MeshLib;..\zlib-1.3\include;..\jpeg-9e;..\openjpeg-v2.5.0-windows-x86\include\openjpeg-2.5</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>WIN32;_LIB;_UNICODE;NDEBUG;DISABLE_BERKELEYDB;DISABLE_SSL;DISABLE_OPENNI2;DISABLE_OPENCV;ENABLE_ZLIB;HAVE_ZLIB_H;HAVE_JPEGLIB_H;ENABLE_JPEGLIB;HAVE_OPENJPEG_H;ENABLE_OPENJPEG;OPENJPEG_VER=25;_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_WARNINGS;_WINSOCK_DEPRECATED_NO_WARNINGS=;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>.\BasicLib\Lib;.\BasicLib;.\MathLib;.\GraphLib;.\ExtendLib\xLib;.\ExtendLib;C:\Program Files (x86)\OpenNI\Include;C:\Program Files (x86)\OpenNI2\Include;C:\Program Files (x86)\PrimeSense\NiTE2\Include;..\opencv\build\include;.\BREPLib;.\MeshLib;..\zlib-1.3\include;..\jpeg-9e;..\openjpeg-v2.5.0-windows-x86\include\openjpeg-2.5;$(OpenSSLUseDir)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;_LIB;_UNICODE;NDEBUG;DISABLE_BERKELEYDB;$(OpenSSLDefinitions);DISABLE_OPENNI2;DISABLE_OPENCV;ENABLE_ZLIB;HAVE_ZLIB_H;HAVE_JPEGLIB_H;ENABLE_JPEGLIB;HAVE_OPENJPEG_H;ENABLE_OPENJPEG;OPENJPEG_VER=25;_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_WARNINGS;_WINSOCK_DEPRECATED_NO_WARNINGS=;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <FunctionLevelLinking>true</FunctionLevelLinking>
@@ -148,8 +171,8 @@
       <Optimization>Full</Optimization>
       <InlineFunctionExpansion>OnlyExplicitInline</InlineFunctionExpansion>
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
-      <AdditionalIncludeDirectories>.\BasicLib\Lib;.\BasicLib;.\MathLib;.\GraphLib;.\ExtendLib;.\ExtendLib\xLib;C:\Program Files\OpenNI\Include;C:\Program Files\OpenNI2\Include;C:\Program Files\PrimeSense\NiTE2\Include;..\opencv\build\include;.\BREPLib;.\MeshLib;..\zlib-1.3\include;..\jpeg-9e;..\openjpeg-v2.5.0-windows-x64\include\openjpeg-2.5;..\lpng16\include</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>WIN32;WIN64;_LIB;_UNICODE;NDEBUG;DISABLE_BERKELEYDB;DISABLE_SSL;DISABLE_OPENNI2;DISABLE_OPENCV;ENABLE_ZLIB;HAVE_ZLIB_H;HAVE_JPEGLIB_H;ENABLE_JPEGLIB;HAVE_OPENJPEG_H;ENABLE_OPENJPEG;OPENJPEG_VER=25;ENABLE_PNG;_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_WARNINGS;_WINSOCK_DEPRECATED_NO_WARNINGS=;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>.\BasicLib\Lib;.\BasicLib;.\MathLib;.\GraphLib;.\ExtendLib;.\ExtendLib\xLib;C:\Program Files\OpenNI\Include;C:\Program Files\OpenNI2\Include;C:\Program Files\PrimeSense\NiTE2\Include;..\opencv\build\include;.\BREPLib;.\MeshLib;..\zlib-1.3\include;..\jpeg-9e;..\openjpeg-v2.5.0-windows-x64\include\openjpeg-2.5;..\lpng16\include;$(OpenSSLUseDir)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;WIN64;_LIB;_UNICODE;NDEBUG;DISABLE_BERKELEYDB;$(OpenSSLDefinitions);DISABLE_OPENNI2;DISABLE_OPENCV;ENABLE_ZLIB;HAVE_ZLIB_H;HAVE_JPEGLIB_H;ENABLE_JPEGLIB;HAVE_OPENJPEG_H;ENABLE_OPENJPEG;OPENJPEG_VER=25;ENABLE_PNG;_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_WARNINGS;_WINSOCK_DEPRECATED_NO_WARNINGS=;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <FunctionLevelLinking>true</FunctionLevelLinking>
@@ -181,6 +204,7 @@
     </ClCompile>
     <ClCompile Include="BasicLib\Lib\mt.cpp" />
     <ClCompile Include="BasicLib\Lib\network.cpp" />
+    <ClCompile Include="BasicLib\Lib\noise.cpp" />
     <ClCompile Include="BasicLib\Lib\tjson.cpp" />
     <ClCompile Include="BasicLib\Lib\tlist.cpp" />
     <ClCompile Include="BasicLib\Lib\ttree.cpp" />
@@ -207,10 +231,13 @@
     <ClCompile Include="ExtendLib\xLib\llsd_tool.cpp" />
     <ClCompile Include="ExtendLib\xLib\protocol.cpp" />
     <ClCompile Include="ExtendLib\xLib\ssl_tool.cpp" />
+    <ClCompile Include="ExtendLib\xLib\tar_tool.cpp" />
     <ClCompile Include="GlutLib\GlutTool.cpp" />
     <ClCompile Include="GraphLib\ExGdata.cpp" />
     <ClCompile Include="GraphLib\Gdata.cpp" />
     <ClCompile Include="GraphLib\Gio.cpp" />
+    <ClCompile Include="GraphLib\gLib\gheader.cpp" />
+    <ClCompile Include="GraphLib\gLib\image_check.cpp" />
     <ClCompile Include="GraphLib\Gmt.cpp" />
     <ClCompile Include="GraphLib\Graph.cpp" />
     <ClCompile Include="GraphLib\Jpeg2KTool.cpp" />
@@ -250,6 +277,7 @@
     <ClInclude Include="BasicLib\Lib\matrix.h" />
     <ClInclude Include="BasicLib\Lib\mt.h" />
     <ClInclude Include="BasicLib\Lib\network.h" />
+    <ClInclude Include="BasicLib\Lib\noise.h" />
     <ClInclude Include="BasicLib\Lib\tjson.h" />
     <ClInclude Include="BasicLib\Lib\tlist.h" />
     <ClInclude Include="BasicLib\Lib\ttree.h" />
@@ -277,11 +305,13 @@
     <ClInclude Include="ExtendLib\xLib\llsd_tool.h" />
     <ClInclude Include="ExtendLib\xLib\protocol.h" />
     <ClInclude Include="ExtendLib\xLib\ssl_tool.h" />
+    <ClInclude Include="ExtendLib\xLib\tar_tool.h" />
     <ClInclude Include="GlutLib\GlutTool.h" />
     <ClInclude Include="GraphLib\ExGdata.h" />
     <ClInclude Include="GraphLib\Gdata.h" />
-    <ClInclude Include="GraphLib\gheader.h" />
     <ClInclude Include="GraphLib\Gio.h" />
+    <ClInclude Include="GraphLib\gLib\gheader.h" />
+    <ClInclude Include="GraphLib\gLib\image_check.h" />
     <ClInclude Include="GraphLib\Gmt.h" />
     <ClInclude Include="GraphLib\Graph.h" />
     <ClInclude Include="GraphLib\GraphLib.h" />
@@ -317,4 +347,11 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
+  <Target Name="CheckOpenSSL" BeforeTargets="PrepareForBuild;ClCompile">
+    <Error Condition="'$(OpenSSLMode)'!='Auto' And '$(OpenSSLMode)'!='On' And '$(OpenSSLMode)'!='Off'" Text="OpenSSLMode must be Auto, On or Off: $(OpenSSLMode)" />
+    <Error Condition="'$(OpenSSLMode)'=='On' And '$(OpenSSLUseDir)'==''" Text="OpenSSLMode is On, but OpenSSL headers are not found. Set OpenSSLIncludeDir. [$(OpenSSLIncludeDir)]" />
+    <Error Condition="'$(OpenSSLMode)'=='Auto' And '$(OpenSSLIncludeDir)'!='' And '$(OpenSSLUseDir)'==''" Text="openssl\ssl.h is not found in OpenSSLIncludeDir: $(OpenSSLIncludeDir)" />
+    <Message Importance="high" Condition="'$(OpenSSLUseDir)'==''" Text="OpenSSL: SSL functions are disabled (OpenSSLMode=$(OpenSSLMode))." />
+    <Message Importance="high" Condition="'$(OpenSSLUseDir)'!=''" Text="OpenSSL: enabled (OpenSSLMode=$(OpenSSLMode)). Headers: $(OpenSSLUseDir)" />
+  </Target>
 </Project>
