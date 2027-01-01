@@ -2,9 +2,11 @@
 #define  __JBXL_CPP_TOOLSPP_H_
 
 /**
-@brief    ツールライブラリ ヘッダ for C++
+@brief    tools++.h の別版．ArrayParam が固定長の配列を持つ点が異なる（ライブラリからは使用していない）
 @file
 @author   Fumi.Iseki (C)
+
+クラスと関数の名前が tools++.h と同じなので，同時に取り込むことはできない．
 */
 
 #include "common++.h"
@@ -154,7 +156,7 @@ template <typename T> bool  ArrayParam<T>::set_value(int n, T val)
 
 
 /**
-`template <typename T> void ArrayParam<T>::dup(ArrayParam<T> a, bool del)`
+<code>template &lt;typename T&gt; void ArrayParam&lt;T&gt;::dup(ArrayParam&lt;T&gt; a, bool del)</code>
 
 ArrayParam<T> のコピーを作る．
 既に何かデータが入っている場合は, del を trueにする．

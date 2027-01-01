@@ -1,0 +1,193 @@
+/**
+@mainpage JunkBox_Lib++
+
+Windows（Visual Studio 2026）用の C/C++ 静的ライブラリ <b>v2.0.0</b> のマニュアルです．
+JunkBox_Lib の C の関数と，C++ のクラスを 1つのライブラリにまとめています．
+Linux では，JunkBox_Lib とその <code>C++Lib</code> を使います．
+
+@section main_s1 フォルダ
+
+<ul>
+  <li><code>BasicLib</code>：基本のクラスと，C の関数（<code>Lib</code>）．
+  </li>
+  <li><code>ExtendLib</code>：BVH，ログ用のバッファと，C の拡張関数（<code>xLib</code>）．
+  </li>
+  <li><code>GraphLib</code>：画像と 3D ボリュームのデータ，ファイル入出力，フィルタ．C の関数は <code>gLib</code>．
+  </li>
+  <li><code>MathLib</code>：ベクトル，行列，クォータニオン，アフィン変換．
+  </li>
+  <li><code>BREPLib</code>：境界表現（B-Rep）による立体と STL．
+  </li>
+  <li><code>MeshLib</code>：3Dオブジェクトの作成と，DAE，OBJ，glTF/GLB，FBX 形式の出力．
+  </li>
+  <li><code>NiLib</code>：OpenNI/OpenNI2 による骨格の検出．
+  </li>
+  <li><code>GlutLib</code>：OpenGL/GLUT 用の小さなツール．
+  </li>
+</ul>
+
+C++ のクラスは <code>jbxl</code> 名前空間にあります．C の関数は，このライブラリでは C++ としてコンパイルしますが，名前空間には入っていません．
+
+@section main_s2 やりたいこととファイル（C++）
+
+<ul>
+  <li>3次元，4次元のベクトル：@ref jbxl::Vector "Vector"，@ref jbxl::Vector4 "Vector4"，誤差付きは @ref jbxl::TVector "TVector"
+  </li>
+  <li>行列：@ref jbxl::Matrix "Matrix"
+  </li>
+  <li>回転とオイラー角：@ref jbxl::Quaternion "Quaternion"，@ref Rotation.h "Rotation.h"
+  </li>
+  <li>拡大縮小，回転，平行移動：@ref jbxl::AffineTrans "AffineTrans"
+  </li>
+  <li>画像，3D ボリューム：@ref jbxl::MSGraph "MSGraph"，@ref jbxl::ExMSGraph "ExMSGraph"
+  </li>
+  <li>画像ファイルの読み書き：@ref Gio.h "Gio.h"，@ref JpegTool.h "JpegTool.h"，@ref PngTool.h "PngTool.h"，@ref Jpeg2KTool.h "Jpeg2KTool.h"，@ref TgaTool.h "TgaTool.h"，@ref TiffTool.h "TiffTool.h"
+  </li>
+  <li>画像の処理，モルフォロジー，細線化：@ref Graph.h "Graph.h"，@ref Gmt.h "Gmt.h"，@ref Morph.h "Morph.h"，@ref Thinning.h "Thinning.h"
+  </li>
+  <li>3Dオブジェクトを作る：@ref jbxl::MeshObjectData "MeshObjectData"，@ref jbxl::MaterialParam "MaterialParam"
+  </li>
+  <li>3Dファイルに出力する：@ref jbxl::ColladaXML "ColladaXML"（DAE），@ref jbxl::OBJData "OBJData"，@ref jbxl::GLTFData "GLTFData"，@ref jbxl::FBXData "FBXData"，@ref jbxl::BrepSolidList "BrepSolidList"（STL）
+  </li>
+  <li>STL を読む：@ref STL.h "STL.h"
+  </li>
+  <li>モーションデータ（BVH）：@ref jbxl::CBVHTool "CBVHTool"
+  </li>
+  <li>処理の進み具合を表示する：@ref jbxl::CVCounter "CVCounter"
+  </li>
+  <li>ファイルを安全に書き出す：@ref jbxl::SafeOutputFile "SafeOutputFile"
+  </li>
+</ul>
+
+@section main_s3 やりたいこととファイル（C）
+
+<ul>
+  <li>可変長のデータや文字列を扱う：@ref buffer.h "buffer.h"
+  </li>
+  <li>ファイルの読み書き，文字列，ファイル名の処理：@ref tools.h "tools.h"
+  </li>
+  <li>設定ファイルの読み込み，日時，その他の拡張ツール：@ref xtools.h "xtools.h"
+  </li>
+  <li>リスト，木構造：@ref tlist.h "tlist.h"，@ref ttree.h "ttree.h"
+  </li>
+  <li>XML，JSON を読む，作る：@ref txml.h "txml.h"，@ref tjson.h "tjson.h"
+  </li>
+  <li>TCP/UDP で通信する（IPv4/IPv6）：@ref network.h "network.h"
+  </li>
+  <li>IPアドレスと範囲の判定：@ref ipaddr_tool.h "ipaddr_tool.h"
+  </li>
+  <li>HTTP/HTTPS で通信する：@ref http_tool.h "http_tool.h"，@ref https_tool.h "https_tool.h"
+  </li>
+  <li>暗号化，SSL/TLS，鍵の交換：@ref ssl_tool.h "ssl_tool.h"，@ref dh_tool.h "dh_tool.h"
+  </li>
+  <li>パスワードの照合：@ref password.h "password.h"
+  </li>
+  <li>LLSD（OpenSimulator/Second Life のデータ）を読む：@ref llsd_tool.h "llsd_tool.h"
+  </li>
+  <li>BVH（モーションデータ）を読む，書く：@ref bvh_tool.h "bvh_tool.h"
+  </li>
+  <li>gzip，tar を扱う：@ref gz_tool.h "gz_tool.h"，@ref tar_tool.h "tar_tool.h"
+  </li>
+  <li>ASN.1/DER を読む：@ref asn1_tool.h "asn1_tool.h"
+  </li>
+  <li>ベクトル，行列，数学関数，ノイズ：@ref matrix.h "matrix.h"，@ref mt.h "mt.h"，@ref noise.h "noise.h"
+  </li>
+</ul>
+
+@section main_s4 外部ライブラリが必要なもの
+
+<ul>
+  <li>OpenSSL：@ref ssl_tool.h "ssl_tool.h"，@ref dh_tool.h "dh_tool.h"，@ref https_tool.h "https_tool.h"．ビルド時のプロパティ <code>OpenSSLMode</code> で有効，無効を切り替えます．
+  </li>
+  <li>zlib，libjpeg，OpenJPEG，libpng：@ref gz_tool.h "gz_tool.h"，@ref JpegTool.h "JpegTool.h"，@ref Jpeg2KTool.h "Jpeg2KTool.h"，@ref PngTool.h "PngTool.h"
+  </li>
+  <li>OpenCV，OpenGL，OpenNI/OpenNI2：標準のビルドでは無効です．
+  </li>
+</ul>
+
+利用するプログラムでも，ライブラリと同じマクロ（<code>ENABLE_SSL</code>，<code>HAVE_OPENSSL_SSL_H</code> など）を定義してからヘッダを取り込みます．
+ライブラリの指定や OpenSSL の設定は @ref md_README "README" を見てください．
+
+@section main_s5 マニュアルにはあるが，標準の lib に入らないもの
+
+次の関数は，標準の <code>JunkBox_Lib++_2026.vcxproj</code> ではコンパイルしません．使う場合は，ソースファイルをプロジェクトに追加してください．
+
+<ul>
+  <li><code>GraphLib/gLib</code> の gheader.cpp と image_check.cpp 以外の C の関数（@ref graph.h "graph.h"，@ref gmt.h "gmt.h"，@ref gio.h "gio.h"，@ref jpeg_tool.h "jpeg_tool.h" など）．C++ では @ref Graph.h "Graph.h"，@ref Gio.h "Gio.h" などを使います．
+  </li>
+  <li>@ref password.h "password.h" の関数，@ref TiffTool.h "TiffTool.h" の関数
+  </li>
+  <li>Win32（x86）の標準の構成では，PNG の関数（<code>ENABLE_PNG</code> を定義していないため）
+  </li>
+</ul>
+
+cipher.h と tools++_alt.h は，新しい関数と同じ名前のものがあるため，このマニュアルには載せていません．
+
+@section main_s6 忘れやすい約束
+
+<ul>
+  <li><b>Buffer の解放</b>：<code>make_Buffer()</code> などで自分が作った Buffer と，関数が新しく作って返す Buffer は，使い終わったら <code>free_Buffer()</code> で解放します．構造体やリストなどが持っている Buffer を借りているだけの場合は，解放しません．<code>char*</code> も同じで，説明に「要 free」とあるものは <code>free()</code> で解放し，「禁 free」とあるものは解放しません．
+  </li>
+  <li><b>Buffer の代入は複製ではありません</b>：<code>a = b</code> は同じ領域を共有します．複製するには <code>dup_Buffer()</code> を使います．
+  </li>
+  <li><b>ソケットの失敗は負数</b>：0 も有効な記述子なので，<code>if (sock&lt;0)</code> で判定します．<code>if (sock==0)</code> や <code>if (sock&lt;=0)</code> ではありません．
+  </li>
+  <li><b>エラー番号</b>：<code>JBXL_*_ERROR</code> は負数です．一覧は @ref jbxl_state.h "jbxl_state.h" にあります．
+  </li>
+  <li><b>Windows の通信</b>：最初に <code>init_network()</code>，最後に <code>cleanup_network()</code> を呼びます．
+  </li>
+  <li><b>タイムアウトの単位は秒</b>：<code>tm</code> などの引数は，特に説明が無ければ秒です．
+  </li>
+  <li><b>画像の state</b>：画像を読む関数は，失敗しても画像の構造体を返します．<code>state</code> が負数でないことを確かめます．
+  </li>
+  <li><b>浅いコピー</b>：@ref jbxl::Matrix "Matrix"，@ref jbxl::AffineTrans "AffineTrans"，@ref jbxl::ArrayParam "ArrayParam"，画像のクラスなどは，代入すると同じ領域を共有します．複製するには <code>dup()</code> を使います．
+  </li>
+  <li><b>デストラクタは解放しません</b>：上のクラスの多くは，使い終わったら自分で <code>free()</code> を呼びます．共有している場合は，どれか 1つだけで呼びます．
+  </li>
+  <li><b>オイラー角の成分は回転の順</b>：例えば <code>ExtEulerYZX</code> では x に Y軸，y に Z軸，z に X軸の回転角（ラジアン）を入れます．回転は固定座標で計算します．
+  </li>
+  <li><b>変換の合成は右から</b>：<code>A*B</code> は，先に B，次に A を適用します．
+  </li>
+  <li><b>信頼度 c が負の値は無効</b>：ベクトルやクォータニオンの計算に失敗すると，<code>c</code> が負になります．
+  </li>
+</ul>
+
+@section main_s7 このドキュメントの作り方
+
+ライブラリのフォルダ（<code>doxygen.conf</code> のある場所）で，次のように実行します．
+
+@verbatim
+doxygen doxygen.conf
+@endverbatim
+
+<ul>
+  <li><code>html</code> フォルダに HTML が出力されます．生成物は Git の管理には加えません．
+  </li>
+  <li>継承や呼び出しの図を作るには Graphviz の <code>dot</code> が必要です（<code>dot</code> のあるフォルダを PATH に入れておきます）．無い場合は，図を無効にして実行します．
+
+  Windows PowerShell では次のようにします（コマンドプロンプトでは使えません）．
+
+@verbatim
+'@INCLUDE = doxygen.conf', 'HAVE_DOT = NO' | doxygen -
+@endverbatim
+
+  Linux などの Bash では次のようにします．
+
+@verbatim
+(cat doxygen.conf; echo "HAVE_DOT = NO") | doxygen -
+@endverbatim
+
+  </li>
+  <li>このマニュアルには OpenNI2 の方を載せています．OpenNI 1 の説明が必要な場合は，<code>PREDEFINED</code> の <code>ENABLE_OPENNI2</code> を <code>ENABLE_OPENNI</code> に置き換えて，別に作ります．Windows PowerShell では次のようにします（<code>html/openni</code> に出力されます）．先に通常のマニュアルを作っておきます．
+
+@verbatim
+((Get-Content doxygen.conf) -replace 'ENABLE_OPENNI2', 'ENABLE_OPENNI') + 'HTML_OUTPUT = html/openni' | doxygen -
+@endverbatim
+
+  </li>
+  <li>説明の足りない関数を調べるには <code>doxygen doxygen_check.conf</code> を実行します．結果は <code>doxygen_check.log</code> に出力されます（HTML は作りません）．
+  </li>
+  <li>SSL などの条件付きの関数も載せるため，<code>doxygen.conf</code> の <code>PREDEFINED</code> でマクロを有効にしています．ここに載っている関数が，手元の構成で使えるとは限りません．
+  </li>
+</ul>
+*/

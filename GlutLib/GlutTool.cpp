@@ -1,7 +1,9 @@
 ﻿/**
-@brief    Tools for OpenGL/Glut
+@brief    GLUT の初期化と，マウスのボタンのコールバックの登録を行う補助関数の実装
 @file
 @author   Fumi.Iseki (C)
+
+ENABLE_OPENGL が定義されている場合だけ有効になる．現在のコールバックは，押されたボタンの名前をデバッグ出力するだけである．
 */
 
 
@@ -70,4 +72,4 @@ void  jbxl::JbxlGlutInitMouse(void)
 
 
 
-#endif      // ifdef ENABLE_OPENNI
+#endif      // ifdef ENABLE_OPENGL

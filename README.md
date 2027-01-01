@@ -5,11 +5,11 @@ if you want to use it on Linux, please use C++Lib in JunkBox_Lib
 
 ## DownLoad
 ```
-git clone https://github.com/JunkBox-Library/JunkBox_Libpp.git JubkBox_Lib++
+git clone https://github.com/JunkBox-Library/JunkBox_Libpp.git JunkBox_Lib++
 ```
 
 ## Needed External Tool
-### Visual Studio Comminity 2026 (VC++)
+### Visual Studio Community 2026 (VC++)
 
 ## Recommended External Libraries
 * of course, you can use another libraries (requires JunkBox_Lib++_2026.vcxproj configuration change)
@@ -86,8 +86,8 @@ git clone https://github.com/JunkBox-Library/JunkBox_Libpp.git JubkBox_Lib++
 * Debug: **libpng16_staticd.lib**
 
 #### OpenCV (GraphLib/OpenCVTool.h)
-* Release: **opencv_core242.libb**, **opencv_imgproc242.lib**, **opencv_objdetect242.lib**
-* Debug: **opencv_core242d.libb**, **opencv_imgproc242d.lib**, **opencv_objdetect242d.lib**
+* Release: **opencv_core242.lib**, **opencv_imgproc242.lib**, **opencv_objdetect242.lib**
+* Debug: **opencv_core242d.lib**, **opencv_imgproc242d.lib**, **opencv_objdetect242d.lib**
 
 ## Documents
 * [Wiki](https://polaris.star-dust.jp/pukiwiki/?JunkBox_Lib%2B%2B)

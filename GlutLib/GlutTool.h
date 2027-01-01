@@ -2,7 +2,7 @@
 #define  __JBXL_CPP_OPENGL_TOOL_H_
 
 /**
-@brief    Tool Header for OpenGL/Glut
+@brief    GLUT を使うプログラム用の初期化・マウス処理の補助関数と，マウスの状態の型の宣言
 @file
 @author   Fumi.Iseki (C)
 */
