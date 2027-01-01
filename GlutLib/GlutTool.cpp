@@ -1,6 +1,6 @@
 ﻿/**
 @brief    Tools for OpenGL/Glut
-@file     GlTool.cpp
+@file
 @author   Fumi.Iseki (C)
 */
 
@@ -28,6 +28,7 @@ static  long int  GlutMouseZPos;
 
 
 
+/// マウスの状態の変数を初期化し，glutInit() を呼び出す．
 void  jbxl::JbxlGlutInit(int argc, char** argv)
 {
     memset(&GlutMouseState, 0, sizeof(JBXL_GLUT_MOUSESTATE));
@@ -41,6 +42,7 @@ void  jbxl::JbxlGlutInit(int argc, char** argv)
 
 
 
+/// JbxlGlutInitMouse() で登録するコールバック．現在は，押されたボタンの名前をデバッグ出力するだけ．
 void  jbxl::_jbxlGlutMouseProc(int button, int state, int x, int y)
 {
     switch (button) {
@@ -51,13 +53,14 @@ void  jbxl::_jbxlGlutMouseProc(int button, int state, int x, int y)
         DEBUG_ERR("MIDDLE");
         break;
       case GLUT_RIGHT_BUTTON:
-        DEBUG_ERR("LEFT");
+        DEBUG_ERR("RIGHT");
         break;
     }
 }
 
 
 
+/// マウスのボタンのコールバックを登録する．
 void  jbxl::JbxlGlutInitMouse(void)
 {
     glutMouseFunc(jbxl::_jbxlGlutMouseProc);

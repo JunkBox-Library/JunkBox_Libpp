@@ -6,3 +6,5 @@ Release64
 WinLib.aps
 *.sln
 *.user
+/html
+/doxygen_check.log

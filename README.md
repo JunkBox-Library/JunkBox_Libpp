@@ -41,8 +41,8 @@ git clone https://github.com/JunkBox-Library/JunkBox_Libpp.git JubkBox_Lib++
     * **On**: enabled. It is an error if the headers are not found.
     * **Off**: disabled, even if the headers exist.
   * Headers are searched in
-    * x64: **..\openssl\x64\include**, **C:\Program Files\OpenSSL-Win64\include**
-    * x86: **..\openssl\x86\include**, **C:\Program Files (x86)\OpenSSL-Win32\include**
+    * x64: `..\openssl\x64\include`, `C:\Program Files\OpenSSL-Win64\include`
+    * x86: `..\openssl\x86\include`, `C:\Program Files (x86)\OpenSSL-Win32\include`
   * Another folder: property **OpenSSLIncludeDir**
   * Ex. `msbuild JunkBox_Lib++_2026.vcxproj /p:Configuration=Release /p:Platform=x64 /p:OpenSSLMode=On /p:OpenSSLIncludeDir=D:\openssl\include`
 * Link (your application)

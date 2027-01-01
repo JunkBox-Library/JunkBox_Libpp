@@ -3,7 +3,7 @@
 
 /**
 @brief    ツールライブラリ ヘッダ for C++
-@file     tools++.h
+@file
 @author   Fumi.Iseki (C)
 */
 
@@ -154,7 +154,7 @@ template <typename T> bool  ArrayParam<T>::set_value(int n, T val)
 
 
 /**
-template <typename T> void ArrayParam<T>::dup(ArrayParam<T> a, bool del)
+`template <typename T> void ArrayParam<T>::dup(ArrayParam<T> a, bool del)`
 
 ArrayParam<T> のコピーを作る．
 既に何かデータが入っている場合は, del を trueにする．

@@ -3,7 +3,7 @@
 
 /**
 @brief    Tool Header for OpenGL/Glut
-@file     GlTool.h
+@file
 @author   Fumi.Iseki (C)
 */
 
@@ -27,6 +27,7 @@ namespace jbxl {
 
 
 
+/// マウスの状態
 typedef struct _JBXL_GLUT_MOUSESTATE
 {
     long int lX;
